@@ -250,6 +250,11 @@ local EPSILON = 0.005 -- below this a difference is the CVar's rounding
 local FOREIGN_GRACE = 5
 local V = { user = nil, cond = 1, duck = 1, fade = 1, track = 1, lastWritten = nil, lastMul = 1 }
 local tweens = {}
+
+-- Length of the crossfade between conditions (Settings: db.fadeTime).
+local function fadeTime()
+  return tonumber(ns.db and ns.db.fadeTime) or FADE_TIME
+end
 local foreign -- { since, value, ticker } while another addon holds the Music volume
 local applyVolume
 
@@ -453,21 +458,22 @@ function P:SwitchTo(name, key, fresh)
   local function switch()
     V.cond = mult
     self:SetPlaylist(name, fresh)
-    tween("fade", 1)
+    tween("fade", 1, nil, fadeTime())
   end
   if V.fade < 0.02 then -- already faded out (end of a fight): no second fade-out
     setFactor("fade", 0)
     switch()
   else
-    tween("fade", 0, switch)
+    tween("fade", 0, switch, fadeTime())
   end
 end
 
 -- After a fight: the music stays at full volume for the first part of the tail and fades out
 -- in its last seconds (only with crossfade enabled). Fading from the start made the volume
 -- dip and swell back between chained pulls (casting the next spell takes a few seconds).
+-- A longer fade length chosen in Settings lengthens it too, within the tail.
 function P.FadeOutLength(seconds)
-  return math.min(seconds, math.max(3, seconds * 0.4))
+  return math.min(seconds, math.max(3, fadeTime(), seconds * 0.4))
 end
 
 function P:FadeOutSlowly(seconds)

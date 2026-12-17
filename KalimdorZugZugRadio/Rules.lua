@@ -148,6 +148,12 @@ function R:ActiveSet()
   t.town = state.resting
   t.night = state.night
   t.idle = true -- "No condition": always active, lowest priority
+  -- dungeon music throughout: the fight conditions are skipped inside (db.dungeonFights)
+  if state.dungeon then
+    local f = ns.db.dungeonFights
+    if f == "boss" or f == "none" then t.combat, t.elite = false, false end
+    if f == "none" then t.boss = false end
+  end
   return t
 end
 

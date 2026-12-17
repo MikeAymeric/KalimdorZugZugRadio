@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0
+
+Two options asked by a player on CurseForge.
+
+- **Fade length**: a new *Fade length* setting (1, 2, 3, 5 or 8 seconds) chooses how long the music takes to fade out and back in when the condition changes. It was always 0.8 s; the default is now 1 s. The fade-out after a fight lasts at least as long (within *Music after a fight*).
+- **Fight music in dungeons**: a new setting chooses what plays when you fight in a dungeon or raid. *All fights* (the default, as before), *Bosses only*: trash fights keep the dungeon's music and its song, bosses still get theirs, or *None*: the dungeon's music plays throughout, bosses included. Outside dungeons nothing changes.
+
 ## 2.0.3
 
 - **Fixed: the game stuttered for a moment** when you changed playlist or switched between the full and the compact player. The addon's settings page rebuilt all its menus every time, even when it was closed, and each menu recalculated your smart playlists over the whole library (74 times for two playlist changes, in a test). Now the settings page is only updated while you look at it, and smart playlists are recalculated at most once per frame.

@@ -40,7 +40,7 @@ end
 ---------------------------------------------------------------------------
 -- Content (inside a scroll frame: with 16 conditions it's taller than the Options canvas)
 ---------------------------------------------------------------------------
-local CONTENT_WIDTH, CONTENT_HEIGHT = 640, 788
+local CONTENT_WIDTH, CONTENT_HEIGHT = 640, 860
 local ROWS_PER_COLUMN = 8
 
 -- Submenu with a playlist for each boss / dungeon met so far (seen: id -> name).
@@ -191,29 +191,63 @@ local function build(p)
     end
   end
 
+  -- fade length (crossfade between conditions) and fight music in dungeons
+  local fadeLabel = text(c, "GameFontNormal")
+  fadeLabel:SetPoint("TOPLEFT", 20, -340)
+  fadeLabel:SetText(L.OPT_FADE_TIME)
+  p.fadeTime = ns.MakeDropdown(c, 80, L.FIGHT_TAIL_SECONDS:format(1), function(_, root)
+    for _, sec in ipairs({ 1, 2, 3, 5, 8 }) do
+      ns.StyleMenuItem(root:CreateRadio(L.FIGHT_TAIL_SECONDS:format(sec),
+        function() return (ns.db.fadeTime or 1) == sec end,
+        function() ns.db.fadeTime = sec end))
+    end
+  end)
+  local dgnLabel = text(c, "GameFontNormal")
+  dgnLabel:SetPoint("TOPLEFT", 20, -376)
+  dgnLabel:SetText(L.OPT_DUNGEON_FIGHTS)
+  local DUNGEON_FIGHTS = { { "all", L.DUNGEON_FIGHTS_ALL }, { "boss", L.DUNGEON_FIGHTS_BOSS }, { "none", L.DUNGEON_FIGHTS_NONE } }
+  p.dungeonFights = ns.MakeDropdown(c, 120, L.DUNGEON_FIGHTS_ALL, function(_, root)
+    for _, f in ipairs(DUNGEON_FIGHTS) do
+      ns.StyleMenuItem(root:CreateRadio(f[2],
+        function() return (ns.db.dungeonFights or "all") == f[1] end,
+        function() ns.db.dungeonFights = f[1] ns.Rules:Evaluate(true) end))
+    end
+  end)
+  for _, e in ipairs({ { p.fadeTime, fadeLabel, L.OPT_FADE_TIME, L.TT_FADE_TIME },
+                       { p.dungeonFights, dgnLabel, L.OPT_DUNGEON_FIGHTS, L.TT_DUNGEON_FIGHTS } }) do
+    local dd = e[1]
+    if dd then
+      dd:SetPoint("LEFT", e[2], "RIGHT", 10, 0)
+      if dd.HookScript then
+        dd:HookScript("OnEnter", function(self) ns.ShowTooltip(self, "ANCHOR_TOP", { e[3], e[4] }) end)
+        dd:HookScript("OnLeave", function() ns.HideTooltip() end)
+      end
+    end
+  end
+
   local langLabel = text(c, "GameFontNormal")
-  langLabel:SetPoint("TOPLEFT", 20, -340)
+  langLabel:SetPoint("TOPLEFT", 20, -412)
   langLabel:SetText(L.LANGUAGE)
   p.lang = ns.LanguageDropdown(c, function() S:Refresh() end)
   if p.lang then p.lang:SetPoint("LEFT", langLabel, "RIGHT", 12, 0) end
   p.reload = ns.MakeButton(c, L.RELOAD, 130, function() ReloadUI() end)
   p.reload:SetPoint("LEFT", p.lang or langLabel, "RIGHT", 12, 0)
   p.langHint = text(c, "GameFontDisableSmall")
-  p.langHint:SetPoint("TOPLEFT", 20, -364)
+  p.langHint:SetPoint("TOPLEFT", 20, -436)
   p.langHint:SetText(L.LANG_RELOAD_HINT)
 
   -- Conditions ---------------------------------------------------------------
-  sectionHeader(c, L.CONDITIONS, -394)
+  sectionHeader(c, L.CONDITIONS, -466)
   -- free play warning: while a playlist is chosen manually, conditions are ignored
   p.freeBack = ns.MakeButton(c, L.BACK_AUTO, 150, function() ns.SetMode("auto") S:Refresh() end, L.TT_BACK_AUTO)
-  p.freeBack:SetPoint("TOPRIGHT", -16, -418)
+  p.freeBack:SetPoint("TOPRIGHT", -16, -490)
   p.freeWarn = text(c, "GameFontNormal")
-  p.freeWarn:SetPoint("TOPLEFT", 16, -422)
+  p.freeWarn:SetPoint("TOPLEFT", 16, -494)
   p.freeWarn:SetPoint("RIGHT", p.freeBack, "LEFT", -10, 0)
   p.freeWarn:SetJustifyH("LEFT")
   p.freeWarn:SetTextColor(1, 0.6, 0.1)
   local hint = text(c, "GameFontHighlightSmall")
-  hint:SetPoint("TOPLEFT", 16, -450)
+  hint:SetPoint("TOPLEFT", 16, -522)
   hint:SetPoint("RIGHT", c, "RIGHT", -16, 0)
   hint:SetJustifyH("LEFT")
   hint:SetText(L.COND_SETTINGS_HINT)
@@ -222,7 +256,7 @@ local function build(p)
   p.conditions = {}
   for i, s in ipairs(ns.SITUATIONS) do
     local col = math.floor((i - 1) / ROWS_PER_COLUMN)
-    local y = -478 - ((i - 1) % ROWS_PER_COLUMN) * 34
+    local y = -550 - ((i - 1) % ROWS_PER_COLUMN) * 34
     local x = 16 + col * 316
     local row = {}
     row.check = checkOption(c, ns.SituationLabel(s.key), x, y, function(on) ns.SetConditionEnabled(s.key, on) end,
@@ -256,7 +290,7 @@ local function build(p)
   end
 
   p.zoneLine = text(c, "GameFontHighlightSmall")
-  p.zoneLine:SetPoint("TOPLEFT", 20, -478 - ROWS_PER_COLUMN * 34 - 6)
+  p.zoneLine:SetPoint("TOPLEFT", 20, -550 - ROWS_PER_COLUMN * 34 - 6)
   p.zoneLine:SetPoint("RIGHT", c, "RIGHT", -16, 0)
   p.zoneLine:SetJustifyH("LEFT")
 
@@ -299,7 +333,7 @@ function S:RefreshMenus()
   for _, row in ipairs(panel.conditions) do
     if row.dropdown and row.dropdown.GenerateMenu then row.dropdown:GenerateMenu() end
   end
-  for _, dd in ipairs({ panel.lang, panel.profile, panel.fightTail, panel.zoneBreakFreq }) do
+  for _, dd in ipairs({ panel.lang, panel.profile, panel.fightTail, panel.fadeTime, panel.dungeonFights, panel.zoneBreakFreq }) do
     if dd and dd.GenerateMenu then dd:GenerateMenu() end
   end
 end

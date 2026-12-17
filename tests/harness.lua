@@ -177,6 +177,7 @@ local function is(name) return playing ~= nil and tostring(playing):find(name, 1
 fire("ADDON_LOADED", "KalimdorZugZugRadio"); fire("PLAYER_LOGIN"); fire("PLAYER_ENTERING_WORLD", true, false)
 ns.db.crossfade = false -- tested separately below
 ns.db.fightTail = 4 -- the fight tail is tested separately below
+ns.db.fadeTime = 0.8 -- the pre-2.1 crossfade length; the setting is tested separately below
 check("no assignments -> silence", playing == nil)
 ns.db.shuffle = false
 assert(ns.CreatePlaylist("Explore")); assert(ns.CreatePlaylist("Fight"))
@@ -1406,6 +1407,54 @@ do
   ns.SmartTracks = real
   ns.db.seenBosses[9001], ns.db.seenBosses[9002] = nil, nil
   ns.DeletePlaylist("PerfSmart"); advance(5)
+end
+-- 2.1: fade length setting and no fight music in dungeons
+do
+  local function vol() return tonumber(musicVolume) end
+  ns.CreatePlaylist("FDgn"); ns.SetInPlaylist("FDgn", "game:8158670", true); ns.Assign("dungeon", "FDgn")
+  ns.CreatePlaylist("FFight"); ns.SetManyInPlaylist("FFight", { "music\\c.mp3" }, true); ns.Assign("combat", "FFight")
+  ns.CreatePlaylist("FBoss"); ns.SetInPlaylist("FBoss", "game:53198", true); ns.Assign("boss", "FBoss")
+  ns.SetMode("auto"); advance(5)
+  -- a 3 s crossfade: still fading after 2 s, done after 7 s
+  ns.db.crossfade = true; ns.db.fadeTime = 3
+  G.combat = true; fire("PLAYER_REGEN_DISABLED"); advance(2)
+  check("fade length 3 s: still fading out after 2 s", ns.Player.playlist ~= "FFight" and vol() < 0.8 and vol() > 0.05)
+  advance(5)
+  check("fade length 3 s: switched and back to full volume", ns.Player.playlist == "FFight" and math.abs(vol() - 0.8) < 0.001)
+  check("fade length 5 s: the fight fade-out is at least that long", ns.Player.FadeOutLength(8) == 3.2
+    and (function() ns.db.fadeTime = 5 return ns.Player.FadeOutLength(8) == 5 and ns.Player.FadeOutLength(4) == 4 end)())
+  G.combat = false; fire("PLAYER_REGEN_ENABLED"); advance(15)
+  ns.db.crossfade = false; ns.db.fadeTime = 0.8
+  -- dungeon: "all" (default) plays the combat music
+  G.instance = "party"; G.instanceName = "Ragefire Chasm"; G.instanceID = 389
+  fire("PLAYER_ENTERING_WORLD", false, false); advance(6)
+  check("dungeon fights: dungeon music", ns.Player.playlist == "FDgn")
+  G.combat = true; fire("PLAYER_REGEN_DISABLED"); advance(1)
+  check("dungeon fights 'all': combat music in the dungeon", ns.Player.playlist == "FFight")
+  G.combat = false; fire("PLAYER_REGEN_ENABLED"); advance(6)
+  -- "boss": trash fights keep the dungeon music and its song, bosses still have theirs
+  ns.db.dungeonFights = "boss"
+  local song = ns.Player.track
+  G.combat = true; fire("PLAYER_REGEN_DISABLED"); advance(2)
+  check("dungeon fights 'boss': a trash fight keeps the dungeon song", ns.Rules.current == "dungeon"
+    and ns.Player.playlist == "FDgn" and ns.Player.track == song)
+  fire("ENCOUNTER_START", 1443, "Oggleflint", 1, 5); advance(1)
+  check("dungeon fights 'boss': boss music", ns.Player.playlist == "FBoss")
+  fire("ENCOUNTER_END", 1443, "Oggleflint", 1, 5, 1); G.combat = false; fire("PLAYER_REGEN_ENABLED"); advance(8)
+  -- "none": the dungeon music plays through the boss too
+  ns.db.dungeonFights = "none"
+  G.combat = true; fire("PLAYER_REGEN_DISABLED"); fire("ENCOUNTER_START", 1443, "Oggleflint", 1, 5); advance(2)
+  check("dungeon fights 'none': dungeon music during a boss", ns.Rules.current == "dungeon" and ns.Player.playlist == "FDgn")
+  fire("ENCOUNTER_END", 1443, "Oggleflint", 1, 5, 1); G.combat = false; fire("PLAYER_REGEN_ENABLED"); advance(8)
+  -- outside dungeons fights are untouched
+  G.instance = "none"; G.instanceName = nil; G.instanceID = nil
+  fire("PLAYER_ENTERING_WORLD", false, false); advance(6)
+  G.combat = true; fire("PLAYER_REGEN_DISABLED"); advance(1)
+  check("dungeon fights 'none': combat music outside dungeons", ns.Player.playlist == "FFight")
+  G.combat = false; fire("PLAYER_REGEN_ENABLED"); advance(6)
+  ns.db.dungeonFights = "all"
+  for _, n in ipairs({ "FDgn", "FFight", "FBoss" }) do ns.DeletePlaylist(n) end
+  advance(5)
 end
 check("no startup errors", #ns.startupErrors == 0)
 print(fails == 0 and "ALL TESTS PASSED" or (fails .. " TESTS FAILED"))
