@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.1
+
+- **Retail 12.1.7**: the addon is marked up to date for the current Retail patch (Interface 120107), so it no longer shows as out of date. Nothing else changes.
+- On Retail, run **Import music.py** once: it updates the *Kalimdor ZugZug Radio - My Music* addon too. Until then the game may list it as out of date and not load your own music (or tick *Load out of date AddOns*).
+
 ## 2.1.0
 
 Two options asked by a player on CurseForge.

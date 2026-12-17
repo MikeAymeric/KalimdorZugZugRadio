@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/MikeAymeric/KalimdorZugZugRadio/releases/latest"><img src="https://img.shields.io/github/v/release/MikeAymeric/KalimdorZugZugRadio?label=version&color=ff7f00" alt="Latest version"></a>
   <img src="https://img.shields.io/badge/WoW%20Forever-1.60.1%20(16001)-148eff" alt="WoW Forever 1.60.1, Interface 16001">
-  <img src="https://img.shields.io/badge/Retail-12.1.5%20(120105)-148eff" alt="Retail 12.1.5, Interface 120105">
+  <img src="https://img.shields.io/badge/Retail-12.1.7%20(120107)-148eff" alt="Retail 12.1.7, Interface 120107">
   <a href="https://github.com/MikeAymeric/KalimdorZugZugRadio/releases"><img src="https://img.shields.io/github/downloads/MikeAymeric/KalimdorZugZugRadio/total?label=downloads" alt="Downloads"></a>
   <img src="https://img.shields.io/badge/languages-12-2ea44f" alt="12 languages">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/MikeAymeric/KalimdorZugZugRadio" alt="MIT license"></a>
