@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.0
+
+Inn music, asked by a player on CurseForge.
+
+- **New condition: Inn / Tavern.** Give inns their own playlist. It plays inside any inn, the capitals' inns included, and works in every client language. Without an inn playlist, inns keep using *City / Resting* as before.
+- **Your own inn positions**: in a capital, if the inn music starts too early or too late, set the inn yourself. Stand in the middle of the inn and type `/kzz inn center`, then go to its door and type `/kzz inn exit`. `/kzz inn` shows how far the inn is, `/kzz inn reset` goes back to the built-in position.
+- **New order**: *Inn* and *City / Resting* now come before *Zone music*, so a city or an inn keeps its own music even when its zone has a playlist.
+- **Game soundtrack**: the tavern tracks are now offered for the inn (the welcome guide can create an *OST - Inn* playlist). On Retail, the Battle for Azeroth tracks were all offered as combat music by mistake: they are now sorted like the other expansions, and the 12.1.7 tracks have readable names.
+- `/kzz debug` shows the subzone and the distance to the capital's inn.
+
 ## 2.1.1
 
 - **Retail 12.1.7**: the addon is marked up to date for the current Retail patch (Interface 120107), so it no longer shows as out of date. Nothing else changes.

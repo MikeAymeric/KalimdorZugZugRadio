@@ -10,7 +10,7 @@ local O = {}
 ns.Onboarding = O
 
 -- Conditions that get a ready-made playlist (in this order), when the catalog has tracks for them.
-local PRESET_KEYS = { "combat", "boss", "dungeon", "town", "campfire", "night", "dead", "levelup", "swimming", "pvp", "idle" }
+local PRESET_KEYS = { "combat", "boss", "dungeon", "town", "inn", "campfire", "night", "dead", "levelup", "swimming", "pvp", "idle" }
 local WIDTH, HEIGHT = 560, 430
 local STEPS = 4
 

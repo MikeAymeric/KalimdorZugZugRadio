@@ -26,7 +26,7 @@ local NIGHT_START, NIGHT_END = 21, 6 -- game-time hours
 
 local state = {
   encounter = false, bossTail = false, shortTail = false, combat = false, elite = false, taxi = false, campfire = false, dungeon = false,
-  resting = false, levelup = false, pvp = false, dead = false, fishing = false, swimming = false,
+  resting = false, inn = false, levelup = false, pvp = false, dead = false, fishing = false, swimming = false,
   mounted = false, night = false,
 }
 local fishingUntil = 0
@@ -112,6 +112,7 @@ end
 local function updateWorld()
   state.taxi = ns.Safe(UnitOnTaxi, "player") == true
   state.resting = ns.Safe(IsResting) == true
+  state.inn = ns.InInn(state.resting)
   local ok, _, instanceType = pcall(IsInInstance)
   local known = ok and not ns.IsSecret(instanceType)
   state.dungeon = known and (instanceType == "party" or instanceType == "raid") or false
@@ -145,6 +146,7 @@ function R:ActiveSet()
   t.dungeon = state.dungeon
   t.mounted = state.mounted
   t.zone = ns.ZonePlaylist() ~= nil -- active where the current zone has its own playlist
+  t.inn = state.inn
   t.town = state.resting
   t.night = state.night
   t.idle = true -- "No condition": always active, lowest priority
@@ -340,7 +342,8 @@ function R:Start()
     if unit == "player" and state.fishing then fishingUntil = GetTime() + FISHING_GRACE end
   end)
   for _, ev in ipairs({ "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_MOUNT_DISPLAY_CHANGED",
-                        "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "PLAYER_UPDATE_RESTING", "ZONE_CHANGED_NEW_AREA" }) do
+                        "PLAYER_CONTROL_LOST", "PLAYER_CONTROL_GAINED", "PLAYER_UPDATE_RESTING", "ZONE_CHANGED_NEW_AREA",
+                        "ZONE_CHANGED", "ZONE_CHANGED_INDOORS" }) do
     on(ev, updateWorld)
   end
   on("ENCOUNTER_END", function()

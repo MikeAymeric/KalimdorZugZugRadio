@@ -14,11 +14,11 @@
 
 A music radio addon for **World of Warcraft Forever** and **Retail** (Midnight).
 
-It plays **your own playlists** based on what your character is doing: a boss fight, combat, a flight path, sitting at a campfire, fishing, a dungeon, a city, a specific zone, the night. You can also simply pick a playlist and listen, with no conditions at all. Besides your own music it can play the **game's own soundtrack** and your **podcasts**.
+It plays **your own playlists** based on what your character is doing: a boss fight, combat, a flight path, sitting at a campfire, fishing, a dungeon, an inn, a city, a specific zone, the night. You can also simply pick a playlist and listen, with no conditions at all. Besides your own music it can play the **game's own soundtrack** and your **podcasts**.
 
 ## Features
 
-- **Conditional music**: 16 conditions (boss, elite, combat, flight, campfire, zone, night and more), each with its own playlist and volume, plus playlists for specific zones, dungeons and bosses. Fight music fades out gently after the fight, and every fight starts a new song.
+- **Conditional music**: 17 conditions (boss, elite, combat, flight, campfire, inn, zone, night and more), each with its own playlist and volume, plus playlists for specific zones, dungeons and bosses. Fight music fades out gently after the fight, and every fight starts a new song.
 - **Your music library**: your own files (mp3, ogg, mp4, m4a, flac, wav...) with covers, organized in playlists created in-game, browsable by album, artist and genre.
 - **Smart playlists** that fill themselves by rules (artist, genre, year, plays, favourites...), a **play-next queue**, a **smart shuffle** that plays skipped tracks less often and your 5-star tracks more, and **even volume** across your tracks.
 - **Listening stats**: your "Azeroth Wrapped" by month, year or all time, with your boss song, your combat song and the zones where you listened most.
@@ -162,7 +162,7 @@ Open it with the **Library** button, with `/kzz lib`, or by right-clicking the m
 - **Music after a fight**: how long the fight music keeps playing before the next condition (4 to 20 seconds; 4 after a boss); it fades out in the last seconds. If you start another fight or cast at an enemy meanwhile, the song goes on. Every new fight starts a different song.
 - **Fade length**: how long the music takes to fade out and back in when the condition changes (1 to 8 seconds). The fade-out after a fight lasts at least as long.
 - **Fight music in dungeons**: *All fights*, *Bosses only* (trash fights keep the dungeon's music and its song) or *None* (the dungeon's music plays throughout, bosses included). Also in raids.
-- **Zone music between tracks** (off by default): in calm conditions (no condition, zone, city, night, mounted) the game's own zone music plays every few tracks for a few minutes. Some areas have long silences or no zone music.
+- **Zone music between tracks** (off by default): in calm conditions (no condition, zone, inn, city, night, mounted) the game's own zone music plays every few tracks for a few minutes. Some areas have long silences or no zone music.
 - **Next / previous** only change the track: in automatic mode the conditions keep choosing the music.
 - **Conditions**: tick the ones you want and choose a playlist for each. The first active condition from the top wins:
 
@@ -180,10 +180,11 @@ Open it with the **Library** button, with `/kzz lib`, or by right-clicking the m
   | 10 | Campfire | Sitting at a campfire, until you move (WoW Forever only) |
   | 11 | Dungeon | Inside a dungeon or raid. *Specific dungeons* lets you give a dungeon its own playlist |
   | 12 | Mounted (ground) | On a ground mount |
-  | 13 | Zone music | In a zone that has its own playlist (assign it while you are in the zone) |
+  | 13 | Inn / Tavern | Inside an inn, capitals included. If a capital's inn starts too early or too late, set it yourself with `/kzz inn` (see the commands). Without a playlist, inns use City / Resting |
   | 14 | City / Resting | In a city or an inn |
-  | 15 | Night | From 21:00 to 6:00, game time |
-  | 16 | No condition | Everything else |
+  | 15 | Zone music | In a zone that has its own playlist (assign it while you are in the zone) |
+  | 16 | Night | From 21:00 to 6:00, game time |
+  | 17 | No condition | Everything else |
 
   Each condition's menu also has a **Volume** submenu (100% to 20%). If no active condition has a playlist, the game's own zone music plays.
   Instead of a playlist you can choose **Game zone music** for a condition (or a zone, boss, dungeon or enemy): the game's own soundtrack plays there. Unlike *None*, it doesn't fall back to a lower condition, so a city set to *Game zone music* plays the city's music even if *No condition* has a playlist.
@@ -214,6 +215,7 @@ Left-click: player. Right-click: library. Shift-click: play/stop. Ctrl-click: se
 | `/kzz status` | Active conditions and their playlists |
 | `/kzz stats` | Open the listening stats |
 | `/kzz rate <1-5>` | Rate the track playing (`0` removes the rating) |
+| `/kzz inn center`, `/kzz inn exit`, `/kzz inn reset` | Set a capital's inn yourself: *center* standing in the middle of the inn, then *exit* at its door (the distance is the inn's size). *reset* goes back to the built-in position; `/kzz inn` alone shows how far the inn is |
 | `/kzz lang <code>` | Addon language (`auto`, `en`, `fr`, `de`, `es`, `pt`, `it`, `ru`, `zh`, `ja`...), then `/reload` |
 | `/kzz minimap`, `lock`, `reset` | Minimap button, lock or reset the player position |
 | `/kzz banner` | Move the "Now playing" banner (drag it; right-click resets it, click to finish) |

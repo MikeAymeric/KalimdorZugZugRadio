@@ -522,7 +522,7 @@ end
 -- own zone music plays for M minutes (StopMusic gives it back). A more important condition,
 -- Play, Next or a playlist choice end the break at once.
 ---------------------------------------------------------------------------
-local CALM = { idle = true, zone = true, town = true, night = true, mounted = true }
+local CALM = { idle = true, zone = true, inn = true, town = true, night = true, mounted = true }
 P.CALM = CALM
 local breakTimer
 P.sinceBreak = 0

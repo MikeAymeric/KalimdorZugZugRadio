@@ -20,5 +20,6 @@ Desktop.ini
 # Release packages
 dist/
 tools/.font-cache/
+tools/.inn-cache/
 KalimdorZugZugRadio/import_settings.json
 KalimdorZugZugRadio_Library/

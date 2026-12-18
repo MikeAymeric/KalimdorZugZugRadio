@@ -19,7 +19,7 @@ ns.IS_FOREVER = WOW_PROJECT_ID == 18
 local ALL_SITUATIONS = {
   { key = "levelup" }, { key = "boss" }, { key = "elite" }, { key = "pvp" }, { key = "combat" },
   { key = "dead" }, { key = "flight" }, { key = "fishing" }, { key = "swimming" }, { key = "campfire", forever = true },
-  { key = "dungeon" }, { key = "mounted" }, { key = "zone" }, { key = "town" }, { key = "night" },
+  { key = "dungeon" }, { key = "mounted" }, { key = "inn" }, { key = "town" }, { key = "zone" }, { key = "night" },
   { key = "idle" },
 }
 
@@ -77,6 +77,7 @@ local DEFAULTS = {
   ratings = {},      -- track id -> 1..5 stars (no entry = not rated)
   listen = {},       -- "YYYY-MM" -> listening stats of that month (see ns.RecordListen)
   excluded = {},     -- track id -> true (never played automatically)
+  innSpots = {},     -- city uiMapID -> { x, y, radius in yards }: inn set with /kzz inn (replaces the built-in one)
   history = {},      -- track ids, most recent first (max 50)
   stats = {},        -- track id -> { plays = n, seconds = s, skips = n }
   totalSeconds = 0,
@@ -942,6 +943,131 @@ function ns.ComputeZone(chain)
   return { id = chain[1], name = type(info) == "table" and info.name or tostring(chain[1]) }
 end
 
+-- Inns. Resting is true in an inn and in a whole city. Outside the cities only the inn building
+-- rests (an area trigger; a few outposts rest as a whole), so resting there = in an inn. In a
+-- city only a subzone named like an inn counts, or for inns with no subzone of their own (all of
+-- Forever's capitals) a circle around the inn. Data: Inns.lua (tools/build_inns.py).
+local innData = KZZR_Inns or {}
+KZZR_Inns = nil
+local flavorKey = ns.IS_FOREVER and "forever" or "retail"
+local cityMaps = (innData.cities or {})[flavorKey] or {}
+local innSpots = (innData.spots or {})[flavorKey] or {}
+local cityNames, innNames
+
+-- In a city where the whole city rests: one of its maps is in the chain, or (in case the client
+-- shows it with another map) the zone has the name of one of them.
+function ns.InCity()
+  for _, id in ipairs(mapChain()) do
+    if cityMaps[id] then return true end
+  end
+  if not cityNames then
+    local names, found = {}, false
+    for id in pairs(cityMaps) do
+      local info = ns.Safe(C_Map.GetMapInfo, id)
+      if type(info) == "table" and type(info.name) == "string" then names[info.name], found = true, true end
+    end
+    if not found then return false end -- map info not ready yet: try again next time
+    cityNames = names
+  end
+  local zone = GetRealZoneText and ns.Safe(GetRealZoneText)
+  return type(zone) == "string" and cityNames[zone] == true
+end
+
+-- The current subzone is an inn of a city (exact name in the client's language).
+function ns.InnSubzone()
+  if not innNames then
+    local names, loc = innData.names or {}, GetLocale and GetLocale() or "enUS"
+    innNames = names[loc == "enGB" and "enUS" or loc] or names.enUS or {}
+  end
+  local sub = GetSubZoneText and ns.Safe(GetSubZoneText)
+  return type(sub) == "string" and innNames[sub] == true
+end
+
+-- The city map of the position whose size is known, and the player's map coordinates on it
+-- (nil: not in a city, or no readable position).
+local function cityPosition()
+  for _, id in ipairs(mapChain()) do
+    if type(cityMaps[id]) == "table" then
+      local pos = C_Map.GetPlayerMapPosition and ns.Safe(C_Map.GetPlayerMapPosition, id, "player")
+      if type(pos) ~= "table" or not pos.GetXY then return nil end
+      local ok, x, y = pcall(pos.GetXY, pos)
+      if not ok or ns.IsSecret(x) or ns.IsSecret(y) or type(x) ~= "number" or type(y) ~= "number" then return nil end
+      return id, x, y
+    end
+  end
+end
+
+-- Yards between two points of a city map.
+local function yards(id, x1, y1, x2, y2)
+  local size = cityMaps[id]
+  return math.sqrt(((x1 - x2) * size[1]) ^ 2 + ((y1 - y2) * size[2]) ^ 2)
+end
+
+-- The inn spots of a city map: the player's own (/kzz inn) replaces the built-in ones.
+local function spotsOf(id)
+  local own = ns.db and ns.db.innSpots and ns.db.innSpots[id]
+  if own then return { own }, true end
+  return innSpots[id], false
+end
+
+-- Distance in yards to the nearest inn spot of the current city, that spot's radius, the map and
+-- whether the spot is the player's own (nil: no spot on this map, or no readable position).
+function ns.InnSpotDistance()
+  local id, px, py = cityPosition()
+  local spots, own = spotsOf(id or 0)
+  if not spots then return nil, nil, id end
+  local best, radius
+  for _, sp in ipairs(spots) do
+    local d = yards(id, px, py, sp[1], sp[2])
+    if not best or d < best then best, radius = d, sp[3] end
+  end
+  return best, radius, id, own
+end
+
+function ns.InInnSpot()
+  local d, radius = ns.InnSpotDistance()
+  return d ~= nil and d <= radius
+end
+
+local function mapName(id)
+  local info = ns.Safe(C_Map.GetMapInfo, id)
+  return type(info) == "table" and type(info.name) == "string" and info.name or tostring(id)
+end
+
+-- /kzz inn [center | exit | reset]: the player sets a city's inn: "center" in the middle of the inn,
+-- "exit" at its door (the distance between them is the radius). Saved per map in db.innSpots.
+local innCenter -- { id, x, y } between "center" and "exit"
+local INN_MIN_RADIUS = 3
+function ns.InnCommand(arg)
+  local id, x, y = cityPosition()
+  if not id then ns.Print("MSG_INN_NOT_CITY") return end
+  if arg == "center" then
+    innCenter = { id = id, x = x, y = y }
+    ns.Print("MSG_INN_CENTER")
+  elseif arg == "exit" or arg == "edge" then
+    if not innCenter then ns.Print("MSG_INN_NO_CENTER") return end
+    if innCenter.id ~= id then ns.Print("MSG_INN_OTHER_MAP") return end
+    local r = yards(id, innCenter.x, innCenter.y, x, y)
+    if r < INN_MIN_RADIUS then ns.Print("MSG_INN_TOO_SMALL", r) return end
+    r = math.floor(r * 10 + 0.5) / 10
+    ns.db.innSpots[id] = { innCenter.x, innCenter.y, r }
+    innCenter = nil
+    ns.Print("MSG_INN_SAVED", mapName(id), r)
+  elseif arg == "reset" then
+    ns.db.innSpots[id] = nil
+    innCenter = nil
+    ns.Print("MSG_INN_RESET", mapName(id))
+  else
+    local d, radius, _, own = ns.InnSpotDistance()
+    if d then ns.Print("MSG_INN_STATUS", mapName(id), d, radius, own and CL.INN_OWN or CL.INN_DEFAULT)
+    else ns.Print("MSG_INN_NONE", mapName(id)) end
+  end
+end
+
+function ns.InInn(resting)
+  return resting == true and (not ns.InCity() or ns.InnSubzone() or ns.InInnSpot())
+end
+
 -- Playlist of the current zone. Only the zone-level map counts: its micro maps (caves, floors)
 -- inherit it, but a city that is a zone of its own (Orgrimmar inside Durotar) does not.
 function ns.ZonePlaylist()
@@ -1515,6 +1641,9 @@ function ns.DebugLines()
     ("  conditions: current %s, zone %s, dungeon %s (%s), encounter %s, last boss %s"):format(
       s(ns.Rules.current), s(ns.CurrentZone() and ns.CurrentZone().id), s(ns.Rules.dungeonID),
       s(ns.Rules.dungeonID and ns.db.seenDungeons[ns.Rules.dungeonID]), s(ns.Rules.encounterID), s(ns.Rules.lastBossID)),
+    ("  inn: subzone %s, city %s, inn subzone %s, nearest city inn %s"):format(
+      s(GetSubZoneText and ns.Safe(GetSubZoneText)), s(ns.InCity()), s(ns.InnSubzone()),
+      ns.InnSpotDistance() and ("%.1f yd"):format(ns.InnSpotDistance()) or "-"),
     ("  enemy: family %s, type %s (last fight: %s, %s)"):format(s(ns.Rules.foeFamily), s(ns.Rules.foeType),
       s(ns.Rules.lastFoeFamily), s(ns.Rules.lastFoeType)),
     "  rules: " .. (ns.Rules.DebugState and ns.Rules:DebugState() or "?"),
@@ -1676,6 +1805,7 @@ SlashCmdList.KZZRADIO = function(msg)
     for _, st in pairs(ns.db.stats) do played = played + (st.plays or 0) end
     ns.Print("MSG_STATS", ns.FormatDuration(ns.db.totalSeconds), played)
     ns.Stats:Toggle(true)
+  elseif cmd == "inn" then ns.InnCommand(rest:lower())
   elseif cmd == "rate" then
     local t, n = P.track, tonumber(rest)
     if not t or t.podcast then ns.Print("MSG_RATE_NOTHING")
@@ -1694,6 +1824,6 @@ SlashCmdList.KZZRADIO = function(msg)
     for _, line in ipairs(ns.db.lastDebug) do print(line) end
     print("  (saved: /reload to write it to SavedVariables\\KalimdorZugZugRadio.lua)")
   else
-    for i = 1, 15 do ns.Print("HELP_" .. i) end
+    for i = 1, 16 do ns.Print("HELP_" .. i) end
   end
 end

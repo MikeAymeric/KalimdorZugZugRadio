@@ -179,7 +179,8 @@ PRESET_RULES = [
     ("dungeon", r"^Dungeons\b|^Ahnqiraj ?(Interior|Triangle|Ruins|intro)|^Naxxramas|^Nerubian Nest|^Gnomeragon|"
                 r"^Dalaran Sewer|^Zulaman Amb|^Zul ?gurub ?[Vv]oodoo|^Weavers Lair|^Silken Path|"
                 r"/Zones/(Naxxramas|Ahnqiraj)$"),
-    ("campfire", r"Tavern|Rest Area|^Undead Dance|/Taverns/"),
+    ("inn", r"Tavern|/Taverns/"),
+    ("campfire", r"Rest Area|^Undead Dance"),
     ("town", r"/Cities/|^(Stormwind|Orgrimmar|Undercity|Thunder Bluff|Ironforge|Darnas+us|Dalaran)\b|"
              r"Hub [A-Z]$|Village [A-Z]$|^Tinkertown|^Goblin\b|^Freehold|^Warrior Terrace"),
     ("night", r"^Night\b|Walk Night|^Mystery|^Magic 0?1 Zone"),
@@ -295,18 +296,20 @@ RETAIL_RAIDS = ("icecrownraid", "blacktemple", "karazhan", "sunwell", "ulduar", 
                 "nexus", "violethold", "utgarde", "zulaman", "cavernsoftime", "stratholmepast", "argentcoliseum",
                 "chamberoftheaspects")
 RETAIL_PRESETS = [
+    ("inn", r"tavern|_inn_|_inn\b"),
     ("boss", r"boss"),
     ("combat", r"combat|battle|fight|assault|_war_|warfront|invasion"),
     ("pvp", r"pvp|battleground|arena|wintergrasp"),
     ("dead", r"death|haunted|ghost|graveyard|maldraxxus|revendreth|torghast|maw"),
     ("dungeon", r"dungeon|raid|_inst|delve|" + "|".join(RETAIL_RAIDS)),
-    ("town", r"valdrakken|dornogal|oribos|boralus|dazaralor|dalaran|shrine|stormshield|warspear|tavern|_inn|"
+    ("town", r"valdrakken|dornogal|oribos|boralus|dazaralor|dalaran|shrine|stormshield|warspear|"
              r"town|city|silvermoon|housing|neighborhood|garrison|brewfest|darkmoon|petbattles"),
     ("night", r"night"),
 ]
 
 
 def retail_preset(path: str) -> str:
+    path = path.replace("battleforazeroth", "")  # its "battle" made every BfA track a combat one
     for key, pattern in RETAIL_PRESETS:
         if re.search(pattern, path):
             return key

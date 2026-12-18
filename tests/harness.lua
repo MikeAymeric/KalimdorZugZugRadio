@@ -136,6 +136,9 @@ function UnitChannelInfo() return G.channel end
 MAPS = { [1411] = { name = "Durotar", mapType = 3, parentMapID = 12 }, [12] = { name = "Kalimdor", mapType = 2, parentMapID = 947 },
          [1454] = { name = "Orgrimmar", mapType = 3, parentMapID = 1411 } }
 C_Map = { GetBestMapForUnit = function() return G.map end, GetMapInfo = function(id) return MAPS[id] end }
+function GetSubZoneText() return G.subzone or "" end
+C_Map.GetPlayerMapPosition = function() if G.pos then return { GetXY = function() return G.pos[1], G.pos[2] end } end end
+function GetRealZoneText() return G.zoneText or "" end
 C_Spell = { GetSpellName = function(id) if id == 7620 or id == 131474 then return "Fishing" end return "Other" end }
 musicVolume = "0.8"
 C_CVar = { GetCVar = function(k) if k == "Sound_MusicVolume" then return musicVolume end return "1" end,
@@ -162,6 +165,7 @@ KZZR_GameMusic = {
   { fid = 8158670, title = "Hyjal General A", folder = "WoW Forever/New zones", duration = 120, icon = 136096, preset = "idle" },
 }
 
+assert(load(SRC.Inns, "Inns"))() -- the real data
 local ns = {}
 for _, f in ipairs({ "Locales", "Core", "Player", "Rules", "UI", "LibraryUI", "Settings", "Onboarding", "Minimap", "Banner", "Stats" }) do
   assert(load(SRC[f], f))("KalimdorZugZugRadio", ns)
@@ -1455,6 +1459,58 @@ do
   ns.db.dungeonFights = "all"
   for _, n in ipairs({ "FDgn", "FFight", "FBoss" }) do ns.DeletePlaylist(n) end
   advance(5)
+end
+do -- Inn: resting outside a city = inn; in a city only an inn subzone (Inns.lua)
+  ns.CreatePlaylist("IInn"); ns.SetInPlaylist("IInn", "music\\b.ogg", true)
+  ns.CreatePlaylist("ITown"); ns.SetInPlaylist("ITown", "music\\c.mp3", true)
+  ns.Assign("town", "ITown")
+  local savedMap = G.map
+  G.map = 1411; G.subzone = "Razor Hill"; G.resting = true; fire("PLAYER_UPDATE_RESTING"); advance(6)
+  check("inn: unassigned, resting plays the town playlist (town outranks the Durotar zone playlist)",
+    ns.db.zones[1411] ~= nil and ns.Rules.current == "town" and ns.Player.playlist == "ITown")
+  ns.Assign("inn", "IInn"); advance(1)
+  check("inn: resting outside a city is an inn", ns.Rules.current == "inn" and ns.Player.playlist == "IInn")
+  check("inn: it is a calm condition", ns.Player.CALM.inn == true)
+  G.map = 1454; G.subzone = "Valley of Strength"; G.pos = { 0.5, 0.5 }; fire("ZONE_CHANGED_NEW_AREA"); advance(6)
+  check("inn: resting in a capital is the town", ns.InCity() and ns.Rules.current == "town" and ns.Player.playlist == "ITown")
+  G.map = 1411; G.zoneText = "Orgrimmar"; fire("ZONE_CHANGED"); advance(6)
+  check("inn: a capital shown with another map is found by its name", ns.InCity() and ns.Rules.current == "town")
+  G.zoneText = nil
+  G.map = 1454; G.pos = { 0.5410 + 8 / 1402.6, 0.6841 }; fire("ZONE_CHANGED"); advance(1)
+  check("inn: 8 yards from Orgrimmar's innkeeper is the inn", ns.InInnSpot() and ns.Rules.current == "inn")
+  G.pos = { 0.5410 + 20 / 1402.6, 0.6841 }; advance(6)
+  check("inn: 20 yards away is the city again", not ns.InInnSpot() and ns.Rules.current == "town")
+  G.pos = nil; advance(1)
+  check("inn: no readable position is the city", ns.InnSpotDistance() == nil and ns.Rules.current == "town")
+  G.map = 1454; G.subzone = "The Broken Tusk"; fire("ZONE_CHANGED_INDOORS"); advance(1)
+  check("inn: an inn subzone of a capital is an inn", ns.InnSubzone() and ns.Rules.current == "inn")
+  -- /kzz inn: the player sets the inn of a city (center, then exit = radius)
+  local W = 1402.6 -- Orgrimmar's width in yards (Inns.lua)
+  G.subzone = "Valley of Strength"; G.pos = { 0.30, 0.30 }; fire("ZONE_CHANGED"); advance(6)
+  SlashCmdList.KZZRADIO("inn exit")
+  check("/kzz inn exit without a center saves nothing", ns.db.innSpots[1454] == nil)
+  SlashCmdList.KZZRADIO("inn center"); G.pos = { 0.30 + 1 / W, 0.30 }; SlashCmdList.KZZRADIO("inn exit")
+  check("/kzz inn: a radius under 3 yards is refused", ns.db.innSpots[1454] == nil)
+  G.pos = { 0.30 + 10 / W, 0.30 }; SlashCmdList.KZZRADIO("inn EXIT")
+  local own = ns.db.innSpots[1454]
+  check("/kzz inn center + exit saves the inn with a 10-yard radius", own and own[1] == 0.30 and own[2] == 0.30 and own[3] == 10)
+  G.pos = { 0.30 + 6 / W, 0.30 }; advance(1)
+  check("/kzz inn: inside the player's inn", ns.InInnSpot() and ns.Rules.current == "inn")
+  G.pos = { 0.5410, 0.6841 }; advance(6)
+  check("/kzz inn: the player's inn replaces the built-in one", not ns.InInnSpot() and ns.Rules.current == "town")
+  SlashCmdList.KZZRADIO("inn reset"); advance(1)
+  check("/kzz inn reset: back to the built-in inn", ns.db.innSpots[1454] == nil and ns.Rules.current == "inn")
+  G.map = 1411; fire("ZONE_CHANGED_NEW_AREA"); SlashCmdList.KZZRADIO("inn center")
+  G.map = 1454; fire("ZONE_CHANGED_NEW_AREA"); G.pos = { 0.30 + 10 / W, 0.30 }
+  SlashCmdList.KZZRADIO("inn exit")
+  check("/kzz inn: nothing is set outside a city", ns.db.innSpots[1454] == nil)
+  G.pos = { 0.5, 0.5 }; advance(6)
+  G.subzone = "Taverna del Porco Urlante"; fire("ZONE_CHANGED"); advance(6)
+  check("inn: names in another client language don't count", not ns.InnSubzone() and ns.Rules.current == "town")
+  G.resting = false; G.map = 1411; G.subzone = nil; fire("PLAYER_UPDATE_RESTING"); advance(6)
+  check("inn: leaving the inn ends it", ns.Rules.current ~= "inn" and ns.Rules.current ~= "town")
+  ns.Assign("inn", nil); ns.Assign("town", nil); ns.DeletePlaylist("IInn"); ns.DeletePlaylist("ITown")
+  G.map = savedMap; advance(6)
 end
 check("no startup errors", #ns.startupErrors == 0)
 print(fails == 0 and "ALL TESTS PASSED" or (fails .. " TESTS FAILED"))
